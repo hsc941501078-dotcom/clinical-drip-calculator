@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8f5f1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="點滴計算器">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>臨床點滴計算器</title>
+<style>
+:root{color-scheme:light;--ink:#183b35;--muted:#647873;--mint:#e8f5f1;--green:#197b68;--line:#dce8e4;--paper:#fff;--bg:#f5f8f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}.head{padding:22px 4px 16px}.head h1{font-size:25px;margin:0 0 6px}.head p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #183b3508}
+h2{font-size:17px;margin:0 0 14px}.field{margin:14px 0}.field label{display:block;font-weight:650;font-size:14px;margin-bottom:8px}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;color:var(--ink);background:#fff;outline-color:var(--green)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.pill,button{border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:white;color:var(--ink);font-size:14px}
+.pill.active{background:var(--mint);border-color:#8fc8b9;color:#126451;font-weight:700}
+.segment{display:flex;gap:10px}.segment button{flex:1;border-radius:12px;padding:13px}.segment button.active{background:var(--mint);border:2px solid #83bfae;color:#126451;font-weight:700}
+.results{background:var(--mint);border-radius:16px;padding:16px;margin-top:12px}.eyebrow{font-size:12px;color:var(--muted);font-weight:650}.rate{font-size:34px;font-weight:800;color:var(--green);margin:4px 0 14px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#ffffffb8;padding:12px;border-radius:12px}.metric strong{display:block;font-size:22px;margin:5px 0 2px}.metric small{color:var(--muted)}
+.drop{margin-top:12px;padding-top:12px;border-top:1px solid #c9ded7}.drop strong{display:block;font-size:22px;margin-top:5px}
+.primary{width:100%;background:var(--green);color:white;border:0;border-radius:13px;padding:14px;font-weight:700;font-size:15px;margin-top:14px}
+.history-item{padding:12px 0;border-top:1px solid var(--line)}.history-item:first-child{border-top:0}.history-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700}.history-item p{font-size:13px;color:var(--muted);margin:7px 0 0}
+.delete{border:0;color:#a44;background:#fff5f4;padding:7px 10px}.note{font-size:12px;line-height:1.65;color:var(--muted)}
+.empty{font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<header class="head"><h1>💧 臨床點滴計算器</h1><p>輸入總量與輸注時間，自動換算 Rate 與滴速</p></header>
+<section class="card">
+<h2>① 點滴總量（mL）</h2>
+<div class="field"><input id="volume" type="number" min="0" step="any" value="500" inputmode="decimal" aria-label="點滴總量 mL"></div>
+<div class="pills" id="volumePresets">
+<button class="pill" data-v="100">100 mL</button><button class="pill" data-v="250">250 mL</button><button class="pill active" data-v="500">500 mL</button><button class="pill" data-v="1000">1000 mL</button>
+</div>
+<div class="field"><label for="minutes">② 輸注時間（分鐘）</label><input id="minutes" type="number" min="0" step="any" value="60" inputmode="decimal" placeholder="例如 120"></div>
+<div class="pills" id="timePresets">
+<button class="pill" data-t="30">30 分鐘</button><button class="pill active" data-t="60">1 小時</button><button class="pill" data-t="120">2 小時</button><button class="pill" data-t="240">4 小時</button><button class="pill" data-t="480">8 小時</button>
+</div>
+<div class="field"><label>③ 點滴管滴係數</label><div class="segment">
+<button id="micro" type="button">60 滴 / mL<br><small>微滴管</small></button>
+<button id="macro" class="active" type="button">20 滴 / mL<br><small>一般輸液管</small></button>
+</div></div>
+<div id="result" class="results" aria-live="polite">
+<div class="eyebrow">Rate（mL/hr）</div><div class="rate" id="rate">500 mL/hr</div>
+<div class="metrics"><div class="metric"><small>每分鐘滴數</small><strong id="gpm">166.7</strong><small>gtt/min</small></div><div class="metric"><small>每秒滴數</small><strong id="gps">2.78</strong><small>gtt/sec</small></div></div>
+<div class="drop"><small>滴速換算</small><strong id="sec">0.36 秒 / 1 滴</strong><strong id="oneSec">1 秒 ≈ 2.78 滴</strong></div>
+</div>
+<button class="primary" id="save">☆ 儲存這筆常用紀錄</button>
+</section>
+<section class="card"><h2>⭐ 我的常用紀錄</h2><div id="history" class="empty">尚無紀錄，計算後可按上方按鈕儲存。</div></section>
+<section class="card"><h2>計算公式與提醒</h2><p class="note">Rate = 總量 × 60 ÷ 輸注分鐘<br>gtt/min = 總量 × 滴係數 ÷ 輸注分鐘<br>gtt/sec = gtt/min ÷ 60<br>秒/滴 = 60 ÷ gtt/min</p><p class="note">注意：60 滴/mL、20 滴/mL 是每 mL 的滴係數，不是每秒滴數。請依實際輸液管包裝標示、醫囑及院內規範確認；手動滴速需依可操作的整數滴數調整。本工具僅供計算輔助，不能取代臨床核對。</p></section>
+<footer>紀錄保存在此裝置的瀏覽器中（localStorage）。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let factor=20, last=null;
+const fmt=(n,d=2)=>Number(n.toFixed(d)).toString();
+function calc(){
+ const v=Number($('volume').value), m=Number($('minutes').value);
+ const ok=$('volume').value.trim()!=='' && $('minutes').value.trim()!=='' && Number.isFinite(v)&&Number.isFinite(m)&&v>0&&m>0;
+ if(!ok){$('rate').textContent='—';$('gpm').textContent='—';$('gps').textContent='—';$('sec').textContent='—';$('oneSec').textContent='—';last=null;return}
+ const rate=v*60/m, gpm=v*factor/m, gps=gpm/60, sec=60/gpm;
+ last={volume:v,minutes:m,factor,rate:fmt(rate,1),gpm:fmt(gpm,1),gps:fmt(gps,2),sec:fmt(sec,2)};
+ $('rate').textContent=fmt(rate,1)+' mL/hr';$('gpm').textContent=fmt(gpm,1);$('gps').textContent=fmt(gps,2);
+ $('sec').textContent=fmt(sec,2)+' 秒 / 1 滴';$('oneSec').textContent='1 秒 ≈ '+fmt(gps,2)+' 滴';
+}
+function setFactor(n){factor=n;$('micro').classList.toggle('active',n===60);$('macro').classList.toggle('active',n===20);calc()}
+$('volume').addEventListener('input',calc);$('minutes').addEventListener('input',calc);
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{$('volume').value=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('active',x===b));calc()}));
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{$('minutes').value=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('active',x===b));calc()}));
+$('micro').addEventListener('click',()=>setFactor(60));$('macro').addEventListener('click',()=>setFactor(20));
+function getHistory(){try{return JSON.parse(localStorage.getItem('dripHistory')||'[]')}catch(e){return []}}
+function renderHistory(){
+ const arr=getHistory(), root=$('history');root.innerHTML='';
+ if(!arr.length){root.className='empty';root.textContent='尚無紀錄，計算後可按上方按鈕儲存。';return}
+ root.className='';
+ arr.forEach((x,i)=>{const div=document.createElement('div');div.className='history-item';
+ const top=document.createElement('div');top.className='history-top';const title=document.createElement('span');title.textContent=`${x.volume} mL ／ ${x.minutes} 分鐘`;
+ const del=document.createElement('button');del.className='delete';del.textContent='刪除';del.addEventListener('click',()=>{const a=getHistory();a.splice(i,1);localStorage.setItem('dripHistory',JSON.stringify(a));renderHistory()});
+ top.append(title,del);const p=document.createElement('p');p.textContent=`${x.factor} 滴/mL · ${x.rate} mL/hr · 1 秒 ${x.gps} 滴 · ${x.sec} 秒 1 滴`;div.append(top,p);root.append(div)});
+}
+$('save').addEventListener('click',()=>{if(!last){alert('請先輸入有效的點滴量與輸注時間');return}const a=getHistory();a.unshift(last);localStorage.setItem('dripHistory',JSON.stringify(a.slice(0,50)));renderHistory()});
+calc();renderHistory();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
